@@ -199,7 +199,8 @@ const tabBawah = (p) => p.evaluate(() => [...document.querySelectorAll('#tabBar 
       await s.ctx.close();
     }
     { // ------------------------- HP · Guru -------------------------
-      const s = await masuk(browser, URL_[v], { hp: true, peran: 'Guru', kelas: ['VIII-D'] }), p = s.page;
+      // v2.84: lencana izin kini per kelas binaan; VIII-D tak punya izin Pending di data tiruan → pakai VII-D (8).
+      const s = await masuk(browser, URL_[v], { hp: true, peran: 'Guru', kelas: ['VII-D'] }), p = s.page;
       const t = await tabBawah(p);
       const pusat = await p.evaluate(() => { const b = document.getElementById('tabCatat').getBoundingClientRect(); return Math.abs(b.left + b.width / 2 - innerWidth / 2) < 2; });
       cek(`B33 ${v}: HP Guru — Ringkasan · Santri | Catat | Tindak Lanjut · Menu, Catat di tengah`, JSON.stringify(t) === JSON.stringify(['dashboard', 'siswa', 'tabCatat', 'tabTindak', 'tabMenu']) && pusat, t);

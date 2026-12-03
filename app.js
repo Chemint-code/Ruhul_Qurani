@@ -5364,10 +5364,24 @@ async function modalAjukanIzin() {
   }
 }
 
+/** v2.84 · Izin Pending yang TERLIHAT oleh akun ini — aturan sama dengan gambarIzin():
+ *  peran berlingkup kelas (Guru/Walas/Musyrif) hanya menghitung santri binaan di unitnya;
+ *  Admin, Pimpinan, dan peran tanpa lingkup kelas menghitung seluruh dayah. RLS tidak disentuh. */
+async function hitungIzinPendingTerlihat() {
+  if (!perluFilterKelas()) {
+    const { count } = await db.from('log_perizinan')
+      .select('id_izin', { count:'exact', head:true }).eq('status_persetujuan','Pending');
+    return count || 0;
+  }
+  const nisnBoleh = new Set(filterBinaanUnit(await muatSiswa(), 'kelas').map(s => String(s.nisn)));
+  if (!nisnBoleh.size) return 0;
+  const { data } = await db.from('log_perizinan').select('nisn').eq('status_persetujuan','Pending');
+  return (data || []).filter(z => nisnBoleh.has(String(z.nisn))).length;
+}
+
 async function refreshBadgePending() {
   if (!bolehPerizinan()) return;
-  const { count } = await db.from('log_perizinan')
-    .select('id_izin', { count:'exact', head:true }).eq('status_persetujuan','Pending');
+  const count = await hitungIzinPendingTerlihat();
   const b = $('badgePending');
   if (!b) return;
   b.textContent = count > 99 ? '99+' : String(count || 0);
@@ -24459,6 +24473,11 @@ function jadwalTidur() {
   };
   ['pointerdown', 'keydown', 'wheel', 'touchstart', 'scroll'].forEach(ev =>
     window.addEventListener(ev, bangunkan, { passive: true, capture: true }));
+  // v2.84: menggerakkan kursor (membaca grafik tanpa klik/gulir) juga dihitung bangun; diredam 500 ms.
+  let gerakTidur = 0;
+  window.addEventListener('pointermove', () => {
+    const k = performance.now(); if (k - gerakTidur > 500) { gerakTidur = k; bangunkan(); }
+  }, { passive: true, capture: true });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) jadwalTidur(); });
   jadwalTidur();
 })();
@@ -36778,6 +36797,7 @@ function rampingkanGrafik() {
 })();
 
 APP.versi = 'rq-v2.83';   // v2.83: Satu Bahasa — komponen kb-, Mentor & Sarpras baru, teks penjelasan dipangkas
+APP.versi = 'rq-v2.84';   // v2.84: Ramping Berkarakter, animasi masuk tidak berulang saat bangun, lencana izin per kelas binaan
 /* =====================================================================
  * v2.83 · SATU BAHASA — komponen bersama kb- (window.RQKb)
  * Dipakai mentor.js & sarpras.js. Murni HTML-string + pemasang kecil;
@@ -36950,4 +36970,109 @@ window.RQKb = (function () {
   const asli = navigateTo;
   navigateTo = async function () { try { window.RQKb.kirimTertunda(); } catch (e) { /* tetap berpindah */ } return asli.apply(this, arguments); };
   window.addEventListener('popstate', () => { try { window.RQKb.kirimTertunda(); } catch (e) { /* abaikan */ } });
+})();
+
+/* =====================================================================
+ * v2.84 · RAMPING BERKARAKTER
+ *  Pasangan blok "v2.84 — RAMPING BERKARAKTER" di gaya.css. Semua berupa
+ *  tambahan/pembungkus; fungsi lama tidak ditimpa.
+ *  · <html>.ramping   — menyalakan lapisan ramping.
+ *  · Lampu sorot      — kartu mengikuti kursor (penunjuk halus saja, bukan .hemat).
+ *  · Bingkai bercahaya — tombol Catat & lengkung Pengasuhan yang aktif.
+ *  · .rk-masuk        — jendela masuk halaman (CSS @starting-style hanya berlaku
+ *                       di sini, supaya penyegaran data tidak tampak dimuat ulang).
+ *  · Angka berjalan   — kartu angka yang BELUM dihitung RB (Ringkasan/Pimpinan)
+ *                       atau RQKb ([data-kb-n]); sekali per alamat per sesi.
+ *  Bobot huruf 800/900 & jarak huruf lebar diturunkan langsung di gaya.css
+ *  (bukan disapu saat jalan) — lebih ringan di HP.
+ * ===================================================================== */
+(function rampingBerkarakter() {
+  const html = document.documentElement;
+  html.classList.add('ramping');
+  const halus = window.matchMedia ? matchMedia('(hover: hover) and (pointer: fine)') : { matches: false };
+  const KARTU = '.card, .stat, .mn-kartu, .lembar, .mk-vital, .mk-blok, .sp-lk, .pgs-portal';
+  const ANGKA = '.stat .v, .mk-vital b, .lb-nilai';
+
+  const posisiRelatif = (el) => { if (getComputedStyle(el).position === 'static') el.style.position = 'relative'; };
+  const pasangSorot = (el) => {
+    if (el.__rkSorot) return; el.__rkSorot = true;
+    posisiRelatif(el);
+    el.classList.add('rk-hidup');
+    const s = document.createElement('span'); s.className = 'rk-sorot'; s.setAttribute('aria-hidden', 'true');
+    el.appendChild(s);
+  };
+  document.addEventListener('pointermove', (e) => {
+    if (!halus.matches) return;
+    const el = e.target.closest && e.target.closest('.rk-hidup'); if (!el) return;
+    const r = el.getBoundingClientRect();
+    el.style.setProperty('--mx', (e.clientX - r.left) + 'px'); el.style.setProperty('--my', (e.clientY - r.top) + 'px');
+  }, { passive: true });
+
+  const pasangSinar = (el) => {
+    if (!el || el.querySelector(':scope > .rk-sinar')) return;
+    posisiRelatif(el);
+    const s = document.createElement('span'); s.className = 'rk-sinar'; s.setAttribute('aria-hidden', 'true');
+    el.appendChild(s);
+  };
+
+  /* angka berjalan — hanya yang belum diurus sistem lain */
+  const ANGKA_RE = /^\d{1,3}(\.\d{3})*$/;
+  function angkaBerjalan(akar) {
+    if (!akar || !bolehGerak() || akar.classList.contains('rb-gulir')) return;
+    const kunci = 'rq:rk-n:' + (location.hash || '#') + ':' + (APP.view || '');
+    try { if (sessionStorage.getItem(kunci) === '1') return; } catch (e) { /* penyimpanan tertutup */ }
+    const els = [...akar.querySelectorAll(ANGKA)].filter(el => !el.closest('[data-kb-n], [data-mk-angka]')
+      && !el.querySelector('[data-kb-n], [data-mk-angka]') && !el.closest('.stats.rb-tampak, .rb-tampak') && ANGKA_RE.test(el.textContent.trim()));
+    if (!els.length) return;
+    try { sessionStorage.setItem(kunci, '1'); } catch (e) { /* abaikan */ }
+    els.forEach(el => {
+      const teks = el.textContent.trim(), akhir = Number(teks.replace(/\./g, ''));
+      if (!(akhir > 0)) return;
+      const t0 = performance.now(), dur = 900;
+      let tulis = angka(0); el.textContent = tulis;
+      const langkah = (t) => {
+        if (!el.isConnected || el.textContent !== tulis) return;   // dirender ulang/diubah kode lain → berhenti
+        const p = Math.min(1, (t - t0) / dur);
+        tulis = p >= 1 ? teks : angka(Math.round(akhir * (1 - Math.pow(1 - p, 4))));
+        el.textContent = tulis;
+        if (p < 1) requestAnimationFrame(langkah);
+      };
+      requestAnimationFrame(langkah);
+    });
+  }
+
+  /* Layar muat / tirai sedang menutupi isi: gerak masuk tidak terlihat, dan
+   * tungguHalamanSiap() menunggu senggang sebelum menutup — jadi gerak di balik
+   * tirai hanya memperlambat. Di keadaan itu isi langsung tampil seperti v2.83. */
+  const tertutupi = () => { const l = $('layarMuat'); return (l && !l.classList.contains('tutup')) || !!document.querySelector('.lm--tirai:not(.tutup)'); };
+  let halamanBaru = false;
+
+  function sapu() {
+    const akar = $('viewRoot');
+    if (akar && halus.matches && !modeHemat()) akar.querySelectorAll(KARTU).forEach(pasangSorot);   // isi halaman saja (bukan panggung PDF)
+    pasangSinar($('btnCatatAtas'));
+    document.querySelectorAll('.pgs-portal').forEach(pasangSinar);
+    if (tertutupi()) { html.classList.remove('rk-masuk'); return; }
+    if (halamanBaru && akar && akar.querySelector(ANGKA)) { halamanBaru = false; angkaBerjalan(akar); }
+  }
+  let tSapu = 0;
+  const jadwal = () => { clearTimeout(tSapu); tSapu = setTimeout(sapu, 60); };
+  try {
+    const akar = $('viewRoot');
+    if (akar) new MutationObserver(jadwal).observe(akar, { childList: true, subtree: true });
+  } catch (e) { /* tanpa pengamat: cukup sapu saat pindah halaman */ }
+
+  /* jendela masuk halaman */
+  let tMasuk = 0;
+  const navSebelum = navigateTo;
+  const lepasMasuk = () => { html.classList.remove('rk-masuk'); halamanBaru = false; };
+  navigateTo = async function () {
+    clearTimeout(tMasuk);
+    if (!tertutupi() && bolehGerak()) { html.classList.add('rk-masuk'); halamanBaru = true; }
+    // Isi dari tembolok tiba < 0,5 dtk; yang lebih lambat datang di balik tirai → tanpa gerak masuk.
+    tMasuk = setTimeout(lepasMasuk, 600);
+    try { return await navSebelum.apply(this, arguments); }
+    finally { jadwal(); }
+  };
+  jadwal();
 })();

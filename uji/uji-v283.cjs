@@ -275,8 +275,8 @@ async function bukaMeja(page, tab) {
       console.log('\nA · RQKb murni + token gerak');
       const css = baca('gaya.css');
       cek('A1 token --g-lambat:460ms ada', /--g-lambat:\s*460ms/.test(css));
-      cek('A0 sw.js VERSI rq-v2.83', /const VERSI = 'rq-v2\.83(\.\d+)?'/.test(baca('sw.js')));
-      cek('A0 app.js APP.versi terakhir rq-v2.83', (baca('app.js').match(/APP\.versi = '([^']+)'/g) || []).pop() === "APP.versi = 'rq-v2.83'");
+      cek('A0 sw.js VERSI rq-v2.83+', /const VERSI = 'rq-v2\.(8[3-9]|9\d)(\.\d+)?'/.test(baca('sw.js')));
+      cek('A0 app.js APP.versi terakhir rq-v2.83+', /^APP\.versi = 'rq-v2\.(8[3-9]|9\d)(\.\d+)?'$/.test((baca('app.js').match(/APP\.versi = '([^']+)'/g) || []).pop()));
       if (fs.existsSync(path.join(AKAR, 'migrasi')))   // migrasi/ hanya ada di repo src, tidak di repo rilis
         cek('A0 migrasi v2.83 + ROLLBACK + uji SQL ada', ['migrasi/20261122_v2_83_batas_apresiasi.sql', 'migrasi/20261122_v2_83_ROLLBACK.sql', 'uji/sql/v283-batas.sql'].every(f => fs.existsSync(path.join(AKAR, f))));
       cek('A2 hemat gerak menyetel --g-lambat:0.01ms', /html\.hemat[^{]*\{[^}]*--g-lambat:\s*0\.01ms/.test(css));
