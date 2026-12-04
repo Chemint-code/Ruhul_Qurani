@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="id" data-langit="malam" class="pindai-html">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0B2B45">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Pindai Kartu Santri · Dayah Ruhul Qurani</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230B2B45'/%3E%3Cpath d='M32 12 52 32 32 52 12 32Z' fill='none' stroke='%23C9A227' stroke-width='3'/%3E%3Crect x='20' y='20' width='24' height='24' fill='none' stroke='%23C9A227' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&family=Amiri:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="ikon/fa-subset.css">
+<link rel="stylesheet" href="gaya.css">
+</head>
+<body class="pindai-halaman">
+<main class="pindai-bingkai" id="pindaiAkar">
+  <header class="pindai-kepala">
+    <a class="pindai-kembali" id="pindaiKembali" href="./" hidden aria-label="Kembali ke chemint"><i class="fa-solid fa-arrow-left"></i></a>
+    <div class="pindai-merek">
+      <span class="pindai-ar" lang="ar">بطاقة الطالب</span>
+      <h1 class="pindai-judul">Pindai Kartu Santri</h1>
+      <span class="pindai-lencana" id="pindaiLencana" hidden></span>
+    </div>
+  </header>
+
+  <section class="pindai-gerbang" id="pindaiGerbang" hidden>
+    <i class="fa-solid fa-lock pindai-gembok" aria-hidden="true"></i>
+    <p class="pindai-khusus">Halaman khusus asatidz Dayah Ruhul Qurani</p>
+    <form id="pindaiPinForm" autocomplete="off">
+      <label class="pindai-label" for="pindaiPin">PIN asatidz</label>
+      <input class="pindai-pin" id="pindaiPin" name="pin" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6"
+             autocomplete="one-time-code" required>
+      <button class="pindai-tombol pindai-tombol--emas" id="pindaiMasuk" type="submit">Masuk</button>
+      <p class="pindai-galat" id="pindaiPinGalat" role="alert"></p>
+    </form>
+  </section>
+
+  <section class="pindai-kamera" id="pindaiKamera" hidden>
+    <div class="pindai-bidik">
+      <video id="pindaiVideo" playsinline muted></video>
+      <span class="pindai-sudut" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      <span class="pindai-garis" aria-hidden="true"></span>
+      <p class="pindai-status" id="pindaiStatus" role="status" aria-live="polite"></p>
+    </div>
+    <div class="pindai-alat">
+      <button class="pindai-tombol" id="pindaiSenter" type="button" hidden aria-pressed="false"><i class="fa-solid fa-bolt"></i> Senter</button>
+      <label class="pindai-tombol" id="pindaiFotoLabel"><i class="fa-solid fa-image"></i> Dari foto
+        <input id="pindaiFoto" type="file" accept="image/*" hidden></label>
+      <button class="pindai-tombol" id="pindaiKetik" type="button" hidden><i class="fa-solid fa-keyboard"></i> Ketik nomor</button>
+    </div>
+    <form class="pindai-ketik" id="pindaiKetikForm" hidden>
+      <input class="pindai-isian" id="pindaiKetikIsi" inputmode="numeric" placeholder="Nomor induk / NISN" aria-label="Nomor induk atau NISN">
+      <button class="pindai-tombol pindai-tombol--emas" type="submit">Cari</button>
+    </form>
+    <p class="pindai-taut-hitung" id="pindaiTautHitung" hidden></p>
+  </section>
+
+  <section class="pindai-hasil-wadah" id="pindaiHasil" hidden aria-live="polite"></section>
+</main>
+<script type="module" src="./pindai.js"></script>
+</body>
+</html>

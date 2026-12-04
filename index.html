@@ -331,6 +331,10 @@
           <span class="pbar-role" id="pbarRole">-</span>
         </div>
         <div class="pbar-acts">
+          <!-- v2.85 — Pindai Kartu Santri (pindai.html), semua peran yang masuk. Lencana = laporan tamu menunggu. -->
+          <a class="pbar-btn pindai-atas hidden" id="btnPindaiAtas" href="pindai.html" title="Pindai kartu santri" aria-label="Pindai kartu santri">
+            <i class="fa-solid fa-camera" aria-hidden="true"></i><span>Pindai</span><b class="pindai-atas-lencana" data-lencana-tamu hidden></b>
+          </a>
           <!-- v2.67: tombol teknis (Pasang, Identitas, Tampilan, Bantuan, Segarkan)
                dikumpulkan di satu laci "Akun". ID & pendengar kliknya tetap. -->
           <div class="akun" id="akunMenu">
@@ -471,6 +475,7 @@
 </div>
 
 <script defer src="app.js"></script>
+<script defer src="tamu.js"></script>  <!-- v2.85.1: antrean laporan tamu (halaman Pindai Kartu) -->
 <script>
 /* v2.12 — Sorot kursor pada kartu (desktop saja). v2.48: kartu angka (.stat) ikut.
    Hanya menulis dua angka (--sx, --sy) sekali per bingkai; seluruh

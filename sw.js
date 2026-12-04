@@ -49,7 +49,7 @@
    hapus singgahan versi lama, lalu beri tahu halaman yang terbuka.
    ===================================================================== */
 
-const VERSI = 'rq-v2.84';   // v2.84: Ramping Berkarakter (bilah profil 68 px, spanduk Catat lebih ramping, aurora langit malam, bilah judul kaca, lampu sorot, bingkai bercahaya tombol Catat, isi halaman saja yang bergeser saat pindah, bobot & jarak huruf dirapikan); animasi masuk tidak diputar ulang saat bangun dari tidur (Mode Mentor, Peta Kamar, panel kamar), kursor bergerak dihitung bangun, lencana Perizinan per kelas binaan; v2.83: Satu Bahasa — irama gerak & komponen bersama (kb-), Mode Mentor & Sarpras Kamar dibangun ulang (kepala ringkas, sakelar bidang, kartu kamar bertingkat, rincian berkembang, Urungkan), teks penjelasan dipangkas, apresiasi panitia sidang maks 20 poin/bulan; v2.82.1: kuota tier 3 5%, Grafik tanpa pembanding bulan lalu, cakupan santri di Peta Kamar, dialog SweetAlert tidak lagi tertahan saat gerak dikurangi (uji CI hijau kembali); v2.82: Meja Keputusan (beranda super admin), Ringkasan satu bulan tanpa bulan lalu, Kabar Dayah tanpa pembanding bulan lalu, menu super admin per pekerjaan, Keterlibatan & Rekap dibetulkan; v2.81: Siaran langsung sidang ta'dib (kabar sidang & nomor panggil santri binaan), lembar pengumuman mading, Berita Acara Persidangan bernomor ber-QR, Ruang Sidang berwarna chemint; v2.80.2: v2.80.2: Mode Mentor bergaya ruang komando (sakelar geser, tirai iris, Berita Acara Sitaan), aksi tanpa penyegaran berulang; v2.80.1: buka #mentor saat muat ulang tanpa notif hak akses; v2.80: Inspeksi kebersihan per kamar & koridor, sitaan barang (penyerahan di Sidang Ta'dib, hitungan berulang), lapisan Kebersihan di Peta Kamar; v2.79: Mode Mentor — sakelar Musyrif/Mentor, Meja Mentor (pelanggaran seluruh santri, agenda, standar), Pengaturan Mentor; v2.78: Peta Kamar "Denah Hidup" — lorong per lantai, panel Berkas Kamar dengan butir pelanggaran per santri, Mode Ronda, gerak denah; v2.77: Kop baku semua laporan (Administrasi Musyrif Pengasuhan, alamat dayah, Chemint App) + TTD penanggung jawab ber-QR keabsahan di laporan sarpras; v2.76: Penempatan kamar oleh musyrif (rekomendasi se-angkatan, denah, kamar baru) + Sarpras bergaya Denah; v2.75: Sarpras — barang milik santri (NISN), sarana umum Admin, lembar laporan; v2.74: Sarpras ramping — lapor masalah, Laporan Sarpras PDF/Excel, Peta Kamar; v2.73: Pengaturan Sarpras (sarpras.js); v2.71.1: laporan individu — tahap pembinaan per bulan, Penilaian Musyrif tulis tangan, tanpa teks penjelasan; v2.71: laporan ramping, motor izin, Catat lengkap, OSIM tanpa Para Pendidik; v2.70: Alur Mahkamah — Meja Majelis, bilah lengket, Pelantikan, gerak sidang; v2.69: majelis bernama, apresiasi keadilan, Disahkan OSDA (v2.68: antrean dan banding; v2.67: Peta Amanah)
+const VERSI = 'rq-v2.85';   // v2.85: Pindai Kartu Santri — halaman pindai.html (PIN asatidz, ringkasan & izin aktif, tautkan kartu), mesin WASM swa-saji; v2.85.1: laporan tamu → antrean pengesahan musyrif; v2.84: Ramping Berkarakter (bilah profil 68 px, spanduk Catat lebih ramping, aurora langit malam, bilah judul kaca, lampu sorot, bingkai bercahaya tombol Catat, isi halaman saja yang bergeser saat pindah, bobot & jarak huruf dirapikan); animasi masuk tidak diputar ulang saat bangun dari tidur (Mode Mentor, Peta Kamar, panel kamar), kursor bergerak dihitung bangun, lencana Perizinan per kelas binaan; v2.83: Satu Bahasa — irama gerak & komponen bersama (kb-), Mode Mentor & Sarpras Kamar dibangun ulang (kepala ringkas, sakelar bidang, kartu kamar bertingkat, rincian berkembang, Urungkan), teks penjelasan dipangkas, apresiasi panitia sidang maks 20 poin/bulan; v2.82.1: kuota tier 3 5%, Grafik tanpa pembanding bulan lalu, cakupan santri di Peta Kamar, dialog SweetAlert tidak lagi tertahan saat gerak dikurangi (uji CI hijau kembali); v2.82: Meja Keputusan (beranda super admin), Ringkasan satu bulan tanpa bulan lalu, Kabar Dayah tanpa pembanding bulan lalu, menu super admin per pekerjaan, Keterlibatan & Rekap dibetulkan; v2.81: Siaran langsung sidang ta'dib (kabar sidang & nomor panggil santri binaan), lembar pengumuman mading, Berita Acara Persidangan bernomor ber-QR, Ruang Sidang berwarna chemint; v2.80.2: v2.80.2: Mode Mentor bergaya ruang komando (sakelar geser, tirai iris, Berita Acara Sitaan), aksi tanpa penyegaran berulang; v2.80.1: buka #mentor saat muat ulang tanpa notif hak akses; v2.80: Inspeksi kebersihan per kamar & koridor, sitaan barang (penyerahan di Sidang Ta'dib, hitungan berulang), lapisan Kebersihan di Peta Kamar; v2.79: Mode Mentor — sakelar Musyrif/Mentor, Meja Mentor (pelanggaran seluruh santri, agenda, standar), Pengaturan Mentor; v2.78: Peta Kamar "Denah Hidup" — lorong per lantai, panel Berkas Kamar dengan butir pelanggaran per santri, Mode Ronda, gerak denah; v2.77: Kop baku semua laporan (Administrasi Musyrif Pengasuhan, alamat dayah, Chemint App) + TTD penanggung jawab ber-QR keabsahan di laporan sarpras; v2.76: Penempatan kamar oleh musyrif (rekomendasi se-angkatan, denah, kamar baru) + Sarpras bergaya Denah; v2.75: Sarpras — barang milik santri (NISN), sarana umum Admin, lembar laporan; v2.74: Sarpras ramping — lapor masalah, Laporan Sarpras PDF/Excel, Peta Kamar; v2.73: Pengaturan Sarpras (sarpras.js); v2.71.1: laporan individu — tahap pembinaan per bulan, Penilaian Musyrif tulis tangan, tanpa teks penjelasan; v2.71: laporan ramping, motor izin, Catat lengkap, OSIM tanpa Para Pendidik; v2.70: Alur Mahkamah — Meja Majelis, bilah lengket, Pelantikan, gerak sidang; v2.69: majelis bernama, apresiasi keadilan, Disahkan OSDA (v2.68: antrean dan banding; v2.67: Peta Amanah)
 const CACHE_INTI  = `${VERSI}-inti`;
 const CACHE_ASET  = 'rq-aset-v1';   // nama tetap: bertahan melewati kenaikan VERSI
 
@@ -64,6 +64,10 @@ const INTI = [
   './sarpras.js',       // v2.73: modul Sarpras Asrama (dimuat lambat oleh app.js)
   './penempatan.js',    // v2.76: penempatan kamar oleh musyrif (dimuat lambat oleh app.js)
   './mentor.js',        // v2.79: Meja Mentor (dimuat lambat oleh app.js)
+  './pindai.html',      // v2.85: halaman Pindai Kartu Santri (dibuka terpisah dari index.html)
+  './pindai.js',        // v2.85: alur layar pindai (hasil build: satu berkas bersama mesin)
+  './pindai-mesin.js',  // v2.85: mesin pemindai (berkas sumber; di hasil build sudah menyatu dengan pindai.js)
+  './tamu.js',          // v2.85.1: antrean laporan tamu (dimuat index.html sesudah app.js)
   './gaya.css',         // v2.62: seluruh gaya (dulu blok <style> di index.html)
   './ikon/fa-subset.css',            // v2.62: ikon swa-saji (pengganti cdnjs font-awesome)
   './ikon/fa-solid-subset.woff2',
@@ -79,7 +83,7 @@ const INTI = [
    isinya tidak pernah berubah) ikut cache-first. Pada berkas sumber apa adanya
    keduanya tidak ada, jadi pola ini tidak berpengaruh. Hasil build menambahkan
    './vendor.js' ke INTI secara otomatis (vite.config.mjs). */
-const POLA_INTI = /(?:^\/?$|\/$|index\.html$|app\.js$|showreel\.js$|panggung\.js$|sidang\.js$|sarpras\.js$|penempatan\.js$|mentor\.js$|vendor\.js$|gaya\.css$|\/ikon\/[^/]+$|\/pustaka\/[^/]+\.js$|manifest\.webmanifest$)/i;
+const POLA_INTI = /(?:^\/?$|\/$|index\.html$|app\.js$|showreel\.js$|panggung\.js$|sidang\.js$|sarpras\.js$|penempatan\.js$|mentor\.js$|pindai\.html$|pindai\.js$|pindai-mesin\.js$|tamu\.js$|vendor\.js$|gaya\.css$|\/ikon\/[^/]+$|\/pustaka\/[^/]+\.js$|manifest\.webmanifest$)/i;
 
 const CDN_DIIZINKAN = [
   'https://fonts.googleapis.com',
@@ -173,6 +177,20 @@ self.addEventListener('fetch', (e) => {
       } catch (err) {
         return simpanan || Response.error();
       }
+    })());
+    return;
+  }
+
+  // 2b. v2.85: mesin WASM pemindai (pustaka/zxing_reader.wasm?v=<sidik>) — cache-first di
+  //     cache aset bernama tetap; versi baru = sidik baru di URL = entri baru.
+  if (url.origin === self.location.origin && /\.wasm$/.test(url.pathname)) {
+    e.respondWith((async () => {
+      const c = await caches.open(CACHE_ASET);
+      const simpanan = await c.match(req);
+      if (simpanan) return simpanan;
+      const res = await fetch(req);
+      if (res && res.ok) c.put(req, res.clone());
+      return res;
     })());
     return;
   }

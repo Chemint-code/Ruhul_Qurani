@@ -37076,3 +37076,25 @@ window.RQKb = (function () {
   };
   jadwal();
 })();
+
+/* =====================================================================
+ * v2.85 · PINTU PINDAI KARTU — tombol bilah atas (semua peran yang masuk)
+ * dan perintah Lentera "Pindai kartu santri" → pindai.html. Pembungkus;
+ * isi perintahLentera() & aturTabPeran() lama tidak diubah.
+ * ===================================================================== */
+(function pintuPindai() {
+  const asliPerintah = perintahLentera;
+  perintahLentera = function () {
+    const p = asliPerintah.apply(this, arguments);
+    p.splice(Math.min(1, p.length), 0, { jenis: 'aksi', id: 'pindai', nama: 'Pindai kartu santri', ket: 'Kamera pemindai QR RQ Smart Card',
+      ikon: 'fa-solid fa-camera', kata: 'pindai scan kartu qr santri kamera smart card', jalan: () => { location.href = 'pindai.html'; } });
+    return p;
+  };
+  const asliTab = aturTabPeran;
+  aturTabPeran = function () {
+    const h = asliTab.apply(this, arguments);
+    $('btnPindaiAtas')?.classList.toggle('hidden', !APP.profil);
+    return h;
+  };
+})();
+APP.versi = 'rq-v2.85';   // v2.85: Pindai Kartu Santri (pindai.html: tamu ber-PIN & akun, izin aktif, tautkan beruntun); v2.85.1: laporan tamu → antrean pengesahan musyrif
