@@ -12764,3 +12764,5 @@ input[type="date"].pindai-isian { font: 500 15px 'Inter Tight', system-ui, sans-
 }
 /* v2.86 · "Pindai lagi" menjadi tombol sekunder agar tombol pil tetap satu-satunya aksi utama */
 .pindai-b .pindai-aksi .pindai-tombol--emas { background: transparent; color: var(--pn-emas-muda); border-color: rgba(232, 207, 122, .45); box-shadow: none; }
+.pindai-kat-judul { margin-top: 16px; }
+.pindai-kat-judul + .pindai-proporsi { margin-top: 8px; }

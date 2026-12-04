@@ -206,13 +206,16 @@ const butirTamu = (x) => (x.kode ? `${esc(x.kode)} · ${esc(x.nama)}` : `<em>Pel
 const NOL = { jumlah: 0, poin: 0 };
 function ringkasTamuPelanggaran(p) {
   p = { ...p, skor: { bulan: p.skor?.bulan || NOL, semester: p.skor?.semester || NOL } };
-  const b = p.bulan, total = b.Ringan + b.Sedang + b.Berat;
+  // Jumlah per kategori = akumulasi semester (sejak awal semester sampai bulan berjalan), agar tamu tahu
+  // santri ini memang sering melanggar atau baru sekali; hanya POIN yang diukur bulan berjalan.
+  const b = p.semester || { Ringan: 0, Sedang: 0, Berat: 0 }, total = b.Ringan + b.Sedang + b.Berat;
   const pita = total ? `<div class="pindai-proporsi" aria-hidden="true">${['Ringan', 'Sedang', 'Berat'].filter((k) => b[k]).map((k) =>
       `<i class="pindai-kat--${k.toLowerCase()}" style="flex-grow:${b[k]}"></i>`).join('')}</div>` : '';
   return `<div class="pindai-skor">
       <div><p class="pindai-label-emas">Skor bulan ini</p><b class="pindai-skor-besar" data-hitung="${p.skor.bulan.poin}">${angkaId(p.skor.bulan.poin)}</b></div>
       <div class="pindai-skor-kecil"><b>${angkaId(p.skor.semester.poin)}</b><span>skor semester · ${angkaId(p.skor.semester.jumlah)} catatan</span></div>
     </div>
+    <p class="pindai-label-emas pindai-kat-judul">Akumulasi semester · ${angkaId(total)} pelanggaran</p>
     ${pita}
     <div class="pindai-kat-baris">${['Ringan', 'Sedang', 'Berat'].map((k) => `<span><i class="pindai-kat--${k.toLowerCase()}"></i><b data-hitung="${b[k]}">${b[k]}</b> ${k}</span>`).join('')}</div>
     ${p.dominan || p.terbaru ? kotakSorot([
