@@ -37098,3 +37098,4 @@ window.RQKb = (function () {
   };
 })();
 APP.versi = 'rq-v2.85';   // v2.85: Pindai Kartu Santri (pindai.html: tamu ber-PIN & akun, izin aktif, tautkan beruntun); v2.85.1: laporan tamu → antrean pengesahan musyrif
+APP.versi = 'rq-v2.86';   // v2.86: Pindai Tiga Pintu — izin/pelanggaran/apresiasi per peran; apresiasi tamu lewat antrean (tamu.js)

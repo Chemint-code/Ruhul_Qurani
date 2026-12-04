@@ -12499,7 +12499,6 @@ body.pindai-halaman [hidden] { display: none !important; }
 @keyframes pindai-denyut { 50% { opacity: .55; transform: scale(.96); } }
 @keyframes pindai-sapu { from { top: 18%; } to { top: 80%; } }
 .pindai-alat { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 14px; }
-.pindai-ketik { display: flex; gap: 8px; margin-top: 12px; }
 .pindai-isian { flex: 1; min-width: 0; height: 44px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--pn-garis);
   background: rgba(255, 255, 255, .06); color: var(--pn-kertas); font: 500 16px 'IBM Plex Mono', monospace; }
 .pindai-taut-hitung { text-align: center; margin: 12px 0 0; color: var(--pn-emas); font-weight: 600; }
@@ -12601,3 +12600,167 @@ select.pindai-isian { font: 500 15px 'Inter Tight', system-ui, sans-serif; }
 .pindai-atas-lencana { position: absolute; top: -6px; right: -6px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px;
   background: #C8574E; color: #fff; font: 700 11px/18px 'Inter Tight', system-ui, sans-serif; text-align: center; }
 .pindai-atas-lencana[hidden] { display: none; }
+
+/* =====================================================================
+   v2.86 · PINDAI "TIGA PINTU" — kartu di langit malam, tiga pintu yang
+   menyala putih saat dipilih, benang emas turun ke panel kaca.
+   Hanya di body.pindai-halaman. Gerak mati saat prefers-reduced-motion.
+   ===================================================================== */
+body.pindai-halaman {
+  --pn-pegas: linear(0, .009, .035 2.1%, .141 4.4%, .723 12.9%, .938 16.7%, 1.017 19.4%, 1.067, 1.077 24.3%, 1.073 26.4%, 1.037 32.6%, 1.005 39.4%, .993 45.4%, .999 61.2%, 1);
+  --pn-lembut: cubic-bezier(.22, 1, .36, 1); --pn-tinta: #0B1638;
+  background: var(--langit-tegak); background-color: var(--l-dasar, #070B1E); background-attachment: fixed;
+}
+html.pindai-html { background: #070B1E; }
+body.pindai-halaman::before { content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 0; mix-blend-mode: screen;
+  background: radial-gradient(40% 22% at 20% 8%, rgba(232, 207, 122, .14), transparent 70%), radial-gradient(40% 24% at 80% 60%, rgba(214, 120, 150, .12), transparent 70%);
+  background-size: 200% 100%, 200% 100%; background-position: 0 0, 100% 100%; animation: pindai-aurora 16s ease-in-out infinite alternate; }
+@keyframes pindai-aurora { to { background-position: 60% 0, 40% 100%; } }
+.pindai-bingkai { position: relative; z-index: 1; }
+
+.pindai-b.pindai-hasil { border: 0; background: none; padding: 0; animation: none; }
+.pindai-kartu { padding: 14px; border-radius: 20px; background: linear-gradient(160deg, rgba(255, 255, 255, .1), rgba(255, 255, 255, .03));
+  border: 1px solid rgba(232, 207, 122, .32); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12);
+  transform-origin: 50% 0; animation: pindai-balik .85s var(--pn-pegas) .05s both; }
+@keyframes pindai-balik { from { opacity: 0; transform: perspective(700px) rotateX(-78deg) translateY(-8px); } }
+.pindai-kartu-atas { display: flex; gap: 12px; align-items: center; }
+.pindai-monogram { flex: none; width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; font: 400 22px 'Instrument Serif', Georgia, serif;
+  color: var(--pn-emas-muda); border: 1.5px solid var(--pn-emas-muda); background: rgba(5, 8, 26, .4); }
+.pindai-kartu-id { min-width: 0; }
+.pindai-b .pindai-nama { font-size: clamp(22px, 6.6vw, 28px); color: #fff; }
+.pindai-b .pindai-meta { margin-top: 5px; font: 500 12px 'IBM Plex Mono', monospace; gap: 4px 10px; }
+.pindai-b .pindai-pita { margin: 12px 0 0; font-size: 13px; }
+.pindai-musyrif { margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(232, 207, 122, .2); display: grid; gap: 8px; }
+.pindai-musyrif-baris { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--pn-redup); }
+.pindai-musyrif-baris > span:first-child { flex: 1; min-width: 0; }
+.pindai-musyrif-baris b { color: #fff; font-weight: 600; }
+.pindai-b .pindai-wa { min-height: 44px; font-size: 13px; }
+
+/* Tiga pintu */
+.pindai-pintu-baris { margin-top: 14px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.pindai-pintu { position: relative; overflow: hidden; isolation: isolate; height: 98px; padding: 10px; border-radius: 16px; text-align: left;
+  display: flex; flex-direction: column; justify-content: space-between; background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .14);
+  color: var(--pn-kertas); animation: pindai-pintu .75s var(--pn-pegas) both; animation-delay: calc(.35s + var(--i) * 70ms); transition: border-color .3s, color .35s; }
+@keyframes pindai-pintu { from { opacity: 0; transform: translateY(22px) scale(.94); } }
+.pindai-pintu::before { content: ''; position: absolute; inset: 0; z-index: -1; background: #fff; clip-path: circle(0% at 50% 100%); transition: clip-path .55s var(--pn-lembut); }
+.pindai-pintu--pilih { border-color: var(--pn-emas-muda); color: var(--pn-tinta); }
+.pindai-pintu--pilih::before { clip-path: circle(150% at 50% 100%); }
+.pindai-pintu:focus-visible { outline: 2px solid var(--pn-emas-muda); outline-offset: 2px; }
+.pindai-pintu:active { transform: scale(.97); }
+.pindai-pintu-label { display: flex; align-items: center; justify-content: space-between; font-size: 12.5px; font-weight: 600; }
+.pindai-pintu-label i { width: 7px; height: 7px; border-radius: 50%; }
+.pindai-pintu--izin .pindai-pintu-label i { background: #5FD3C4; }
+.pindai-pintu--pelanggaran .pindai-pintu-label i { background: #E58378; }
+.pindai-pintu--apresiasi .pindai-pintu-label i { background: #E8CF7A; }
+.pindai-pintu-n { display: block; font: 600 24px/1 'IBM Plex Mono', monospace; }
+.pindai-pintu small { display: block; margin-top: 3px; font-size: 11px; color: var(--pn-redup); transition: color .35s; }
+.pindai-pintu--pilih small { color: #4B5563; }
+.pindai-tetes-baris { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; height: 12px; }
+.pindai-tetes-baris span { display: flex; justify-content: center; }
+.pindai-tetes { display: block; width: 2px; height: 12px; background: var(--pn-emas-muda); transform-origin: top; animation: pindai-tetes .3s var(--pn-lembut) both; }
+.pindai-tetes[hidden] { display: none; }
+@keyframes pindai-tetes { from { transform: scaleY(0); } }
+
+/* Panel kaca */
+.pindai-panel { position: relative; padding: 16px 14px; border-radius: 20px; background: rgba(5, 8, 26, .52); border: 1px solid rgba(232, 207, 122, .18);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); animation: pindai-naik .45s var(--pn-lembut) both; }
+.pindai-panel--awal { animation-delay: .55s; }
+.pindai-benang { position: absolute; top: -1px; left: 14px; right: 14px; height: 2px; border-radius: 2px; background: var(--pn-emas-muda);
+  transform-origin: var(--asal, 50%) 50%; animation: pindai-benang .7s var(--pn-lembut) .18s both; }
+@keyframes pindai-benang { from { transform: scaleX(0); } }
+.pindai-label-emas { margin: 0; font: 600 10.5px 'IBM Plex Mono', monospace; letter-spacing: .1em; text-transform: uppercase; color: var(--pn-emas-muda); }
+.pindai-panel-judul { margin: 4px 0 0; font: 400 26px/1.08 'Instrument Serif', Georgia, serif; color: #fff; }
+.pindai-redup { color: var(--pn-redup); margin: 4px 0 0; font-size: 13px; }
+.pindai-emas { color: var(--pn-emas-muda); }
+.pindai-catatan { margin: 12px 0 0; font-size: 13px; color: var(--pn-emas-muda); }
+.pindai-panel .pindai-sub { margin: 18px 0 4px; }
+.pindai-panel-kepala { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 4px; font-size: 11.5px; }
+
+/* Izin */
+.pindai-izin-atas { display: flex; align-items: center; gap: 14px; }
+.pindai-izin-atas > div:first-child { flex: 1; min-width: 0; }
+.pindai-cincin { flex: none; width: 70px; height: 70px; border-radius: 50%; display: grid; place-content: center; text-align: center;
+  border: 2px solid #5FD3C4; background: rgba(31, 122, 114, .25); animation: pindai-simpul .6s var(--pn-pegas) .4s both; }
+.pindai-cincin b { font: 600 22px/1 'IBM Plex Mono', monospace; color: #DDF7F2; }
+.pindai-cincin span { font-size: 10px; line-height: 1.2; max-width: 58px; color: #B9EDE5; }
+.pindai-cincin--lewat { border-color: #E58378; background: rgba(122, 31, 43, .35); }
+.pindai-cincin--lewat b { color: #FFD9DD; } .pindai-cincin--lewat span { color: #F2A79F; }
+.pindai-izin-ket { margin-top: 12px; }
+.pindai-tombol--garis { margin-top: 12px; width: 100%; border-color: rgba(232, 207, 122, .45); color: var(--pn-emas-muda); background: transparent; }
+.pindai-riwayat { list-style: none; margin: 0; padding: 0; }
+.pindai-riwayat li { display: flex; align-items: center; gap: 10px; min-height: 44px; border-bottom: 1px solid rgba(255, 255, 255, .08); font-size: 14px;
+  animation: pindai-naik .4s var(--pn-lembut) both; animation-delay: calc(var(--i) * 45ms); }
+.pindai-riwayat li span:first-child { flex: 1; min-width: 0; }
+.pindai-riwayat .pindai-mono { font-size: 12px; color: var(--pn-redup); }
+.pindai-st { min-width: 84px; text-align: right; font-size: 12px; font-weight: 600; color: var(--pn-redup); }
+.pindai-st--aktif { color: #7FE0D3; } .pindai-st--telat { color: #F2A79F; }
+
+/* Ringkas tamu */
+.pindai-skor { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.pindai-skor-besar { display: block; font: 400 60px/1 'Instrument Serif', Georgia, serif; color: #fff; font-variant-numeric: tabular-nums; }
+.pindai-skor-kecil { text-align: right; padding-bottom: 8px; }
+.pindai-skor-kecil b { display: block; font: 600 15px 'IBM Plex Mono', monospace; color: #fff; }
+.pindai-skor-kecil span { font-size: 11.5px; color: var(--pn-redup); }
+.pindai-proporsi { margin-top: 14px; display: flex; gap: 3px; height: 10px; border-radius: 6px; overflow: hidden; }
+.pindai-proporsi i { display: block; flex-basis: 0; transform-origin: left; animation: pindai-tumbuh 1s var(--pn-lembut) .35s both; }
+@keyframes pindai-tumbuh { from { transform: scaleX(0); } }
+.pindai-kat--ringan { background: #7DB6D6; } .pindai-kat--sedang { background: #E0B25A; } .pindai-kat--berat { background: #E58378; }
+.pindai-kat-baris { margin-top: 10px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; font-size: 12px; color: var(--pn-redup); }
+.pindai-kat-baris span { display: flex; align-items: baseline; gap: 6px; }
+.pindai-kat-baris i { width: 8px; height: 8px; border-radius: 2px; flex: none; align-self: center; }
+.pindai-kat-baris b { font: 600 18px 'IBM Plex Mono', monospace; color: #fff; }
+.pindai-sorot { margin: 14px 0 0; padding: 4px 14px; border-radius: 14px; border: 1px solid rgba(232, 207, 122, .45); background: rgba(232, 207, 122, .08); }
+.pindai-sorot > div { padding: 9px 0; }
+.pindai-sorot > div + div { border-top: 1px solid rgba(232, 207, 122, .2); }
+.pindai-sorot dt { font: 600 10.5px 'IBM Plex Mono', monospace; letter-spacing: .1em; text-transform: uppercase; color: var(--pn-emas-muda); }
+.pindai-sorot dd { margin: 4px 0 0; display: flex; align-items: baseline; gap: 10px; font-size: 15px; font-weight: 600; line-height: 1.3; color: #fff; }
+.pindai-sorot dd span { flex: 1; min-width: 0; }
+.pindai-sorot dd em { font-style: normal; color: #F2A79F; }
+.pindai-sorot dd b { font: 600 14px 'IBM Plex Mono', monospace; color: var(--pn-emas-muda); white-space: nowrap; }
+
+/* Lini bulan (akun) */
+.pindai-lini { list-style: none; margin: 0; padding: 0 0 0 22px; position: relative; }
+.pindai-lini::before { content: ''; position: absolute; left: 6px; top: 22px; bottom: 22px; width: 2px; background: linear-gradient(var(--pn-emas-muda), rgba(232, 207, 122, .15));
+  transform-origin: top; animation: pindai-tetes .6s var(--pn-lembut) .2s both; }
+.pindai-lini-bulan { position: relative; }
+.pindai-lini-bulan::before { content: ''; position: absolute; left: -21px; top: 22px; width: 12px; height: 12px; border-radius: 50%; box-sizing: border-box;
+  border: 2px solid var(--pn-emas-muda); background: #120E2E; animation: pindai-simpul .6s var(--pn-pegas) both; animation-delay: calc(.2s + var(--i) * 90ms); }
+.pindai-lini-bulan--kini::before { background: var(--pn-emas-muda); }
+@keyframes pindai-simpul { from { transform: scale(0); } }
+.pindai-lini-kepala { width: 100%; min-height: 56px; padding: 8px 0; display: flex; align-items: center; gap: 10px; text-align: left; color: var(--pn-kertas); background: none; border: 0; }
+.pindai-lini-kepala > span:first-child { flex: 1; min-width: 0; }
+.pindai-lini-kepala b { display: block; font-size: 15px; }
+.pindai-lini-kepala small { font: 500 11px 'IBM Plex Mono', monospace; color: #7FE0D3; }
+.pindai-lini-kepala .pindai-mono { font-size: 13px; }
+.pindai-lini-kepala .pindai-emas { min-width: 64px; text-align: right; }
+.pindai-lini-kepala:focus-visible { outline: 2px solid var(--pn-emas-muda); outline-offset: 2px; border-radius: 8px; }
+.pindai-lini-isi { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 4px; }
+.pindai-lini-isi li { display: grid; grid-template-columns: 48px 1fr auto; gap: 10px; padding: 9px 10px; border-radius: 12px; background: rgba(255, 255, 255, .06); font-size: 13.5px;
+  animation: pindai-naik .4s var(--pn-lembut) both; animation-delay: calc(var(--i) * 45ms); }
+.pindai-lini-isi b { display: block; font-weight: 500; color: #fff; line-height: 1.35; }
+.pindai-lini-isi small { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 3px; font-size: 11.5px; color: var(--pn-redup); }
+.pindai-lini-isi small i { width: 7px; height: 7px; border-radius: 50%; }
+.pindai-lini-isi li > .pindai-mono:last-child { font-weight: 600; color: #fff; }
+.pindai-pembinaan { margin-top: 12px; border-top: 1px solid rgba(232, 207, 122, .18); padding-top: 10px; }
+.pindai-pembinaan summary { cursor: pointer; font-weight: 600; color: var(--pn-emas-muda); min-height: 32px; }
+
+/* Tombol pil mengapung */
+.pindai-apung-wadah { position: sticky; bottom: 0; z-index: 3; display: flex; flex-direction: column; align-items: center; margin: 0 -16px;
+  padding: 24px 16px calc(14px + env(safe-area-inset-bottom)); background: linear-gradient(to top, rgba(7, 11, 30, .92) 45%, rgba(7, 11, 30, 0)); }
+.pindai-apung-wadah[hidden] { display: none; }
+.pindai-apung { height: 54px; padding: 0 22px 0 8px; border: 0; border-radius: 999px; display: inline-flex; align-items: center; gap: 12px;
+  font: 700 15px 'Inter Tight', system-ui, sans-serif; color: var(--pn-tinta); background: #fff;
+  box-shadow: 0 14px 30px -12px rgba(0, 0, 0, .7), 0 0 0 4px rgba(232, 207, 122, .22); animation: pindai-apung .7s var(--pn-pegas) .75s both; }
+.pindai-apung > span { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: var(--pn-emas-muda); }
+.pindai-apung:active { transform: scale(.97); }
+@keyframes pindai-apung { from { opacity: 0; transform: translateY(30px) scale(.92); } }
+.pindai-apung-ket { margin: 8px 0 0; font-size: 12px; color: var(--pn-redup); }
+.pindai-b .pindai-aksi { margin-top: 12px; }
+.pindai-dua { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+input[type="date"].pindai-isian { font: 500 15px 'Inter Tight', system-ui, sans-serif; color-scheme: dark; }
+
+@media (prefers-reduced-motion: reduce) {
+  body.pindai-halaman::before { animation: none !important; }
+}
+/* v2.86 · "Pindai lagi" menjadi tombol sekunder agar tombol pil tetap satu-satunya aksi utama */
+.pindai-b .pindai-aksi .pindai-tombol--emas { background: transparent; color: var(--pn-emas-muda); border-color: rgba(232, 207, 122, .45); box-shadow: none; }
