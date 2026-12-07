@@ -164,6 +164,52 @@ function bangunPindai() {
   };
 }
 
+/* v2.87: beruntun.html dibangun TERPISAH juga (pola sama dengan pindai.html), sesudah build
+   utama, sehingga vendor.js, index.html, pindai.html, dan pindai.js tidak berubah.
+   Hasil: beruntun.html + beruntun.js (+ pustaka/ponyfill-*.js bersama bila perlu). */
+function bangunBeruntun() {
+  return {
+    name: 'chemint-beruntun',
+    apply: 'build',
+    async closeBundle() {
+      if (process.env.RQ_DALAM_PINDAI || process.env.RQ_DALAM_BERUNTUN) return;
+      process.env.RQ_DALAM_BERUNTUN = '1';
+      try {
+        await bangunVite({
+          configFile: false, root: AKAR, base: './', publicDir: false, logLevel: 'warn',
+          plugins: [{
+            name: 'chemint-beruntun-html', enforce: 'pre',
+            resolveId(id) { if (UJI && id === '@supabase/supabase-js') return '\0supabase-tiruan'; },
+            load(id) {
+              if (id !== '\0supabase-tiruan') return;
+              const { MOCK } = createRequire(import.meta.url)('./uji/mock.cjs');
+              return MOCK + '\nexport const createClient = window.supabase.createClient;\n';
+            },
+            transformIndexHtml: { order: 'pre', handler: (html) => lindungiGaya(html) }
+          }, {
+            name: 'chemint-beruntun-periksa',
+            transformIndexHtml: {
+              order: 'post',
+              handler(html) {
+                for (const f of GAYA) html = html.replace(GAYA_PENANDA(f), GAYA_TAG(f));
+                if (!/<script type="module"[^>]*src="\.\/beruntun\.js"/.test(html)) throw new Error('[chemint] beruntun.html hasil build tidak memuat ./beruntun.js');
+                return html;
+              }
+            }
+          }],
+          build: {
+            outDir: UJI ? 'dist-uji' : 'dist', emptyOutDir: false, target: ['es2020', 'safari14'], modulePreload: false, reportCompressedSize: true,
+            rolldownOptions: {
+              input: { beruntun: path.join(AKAR, 'beruntun.html') },
+              output: { entryFileNames: 'beruntun.js', chunkFileNames: 'pustaka/[name]-[hash].js', assetFileNames: 'pustaka/[name]-[hash][extname]' }
+            }
+          }
+        });
+      } finally { delete process.env.RQ_DALAM_BERUNTUN; }
+    }
+  };
+}
+
 /* index.html sesudah Vite menyuntikkan vendor.js: kembalikan alamat manifest,
    pastikan rangkaian skrip lengkap dan berurutan. */
 function periksaHtml() {
@@ -192,7 +238,7 @@ export default defineConfig({
   base: './',
   publicDir: false,
   logLevel: 'info',
-  plugins: [chemint(), periksaHtml(), bangunPindai()],
+  plugins: [chemint(), periksaHtml(), bangunPindai(), bangunBeruntun()],   // v2.87: + beruntun.html
   build: {
     outDir: UJI ? 'dist-uji' : 'dist',
     emptyOutDir: true,

@@ -37100,3 +37100,289 @@ window.RQKb = (function () {
 APP.versi = 'rq-v2.85';   // v2.85: Pindai Kartu Santri (pindai.html: tamu ber-PIN & akun, izin aktif, tautkan beruntun); v2.85.1: laporan tamu → antrean pengesahan musyrif
 APP.versi = 'rq-v2.86';   // v2.86: Pindai Tiga Pintu — izin/pelanggaran/apresiasi per peran; apresiasi tamu lewat antrean (tamu.js)
 APP.versi = 'rq-v2.86.1';   // v2.86.1: kategori pelanggaran tamu di halaman pindai = akumulasi semester
+
+/* =====================================================================
+ * v2.87 · PINDAI BERUNTUN — PULANG LIBUR
+ * ---------------------------------------------------------------------
+ *  Rancangan: claude/rancangan-v2.87-pindai-beruntun.md (Project).
+ *  · Halaman pemindai terpisah: beruntun.html (musyrif/musyrifah berbinaan
+ *    & super admin). Perintah Lentera "Pindai beruntun" membukanya.
+ *  · Halaman "Perpulangan Libur" di sini: rekap per kelas (belum pulang di
+ *    atas), unduh PDF (kop baku + TTD QR) & Excel, setelan periode bagi
+ *    super admin (buka/tutup pemindaian, tanggal kembali, kelas putri).
+ *  · Data lewat RPC libur_* (migrasi v2.87); tidak menyentuh log_perizinan,
+ *    sehingga tidak ada WA, statistik izin, maupun IPP yang ikut berubah.
+ *  Pembungkus; fungsi lama tidak diubah isinya.
+ * ===================================================================== */
+APP.versi = 'rq-v2.87';   // v2.87: Pindai Beruntun — Pulang Libur (beruntun.html) + halaman Perpulangan Libur
+
+MENU_ROLE.perpulangan = ['Admin', 'Pimpinan', 'Guru BK', 'Guru'];
+PA.NAMA.perpulangan = { nama: 'Perpulangan Libur', tab: 'Perpulangan', ket: 'Santri pulang dan kembali libur, per kelas',
+  kata: 'libur pulang perpulangan penjemput jemput kembali balik semester rekap' };
+(function daftarkanPerpulangan() {
+  const g = PA.GRUP.find(x => x.id === 'catat');
+  if (g && !g.views.includes('perpulangan')) g.views.splice(Math.max(0, g.views.indexOf('perizinan') + 1), 0, 'perpulangan');
+  PA.TANPA_SARING.add('perpulangan');
+  JUDUL.perpulangan = { ar: 'العودة إلى الأهل', teks: PA.NAMA.perpulangan.nama, lat: g ? g.label : '' };
+})();
+
+/** Boleh membuka pemindai beruntun: super admin, atau peran Guru berkelas binaan (cermin RPC). */
+const bolehBeruntun = () => !!APP.profil && (APP.superAdmin || (role() === 'Guru' && (APP.profil.kelas_binaan || []).length > 0));
+
+(function pintuBeruntun() {
+  const asliPerintah = perintahLentera;
+  perintahLentera = function () {
+    const p = asliPerintah.apply(this, arguments);
+    if (bolehBeruntun()) p.splice(Math.min(2, p.length), 0, { jenis: 'aksi', id: 'beruntun', nama: 'Pindai beruntun',
+      ket: 'Pulang libur, pelanggaran, apresiasi, presensi agenda', ikon: 'fa-solid fa-person-walking-arrow-right',
+      kata: 'pindai beruntun libur pulang jemput penjemput kembali scan kartu massal banyak santri sekaligus presensi hadir jamaah agenda', jalan: () => { location.href = 'beruntun.html'; } });
+    return p;
+  };
+  // Menu hanya untuk Guru yang berkelas binaan (Guru tanpa binaan ditolak libur_rekap).
+  const asliTab = aturTabPeran;
+  aturTabPeran = function () {
+    const h = asliTab.apply(this, arguments);
+    const tanpaBinaan = role() === 'Guru' && !(APP.profil?.kelas_binaan || []).length;
+    if (tanpaBinaan) document.querySelectorAll('[data-view="perpulangan"]').forEach(b => b.classList.add('hidden'));
+    return h;
+  };
+  const asliNav = navigateTo;
+  navigateTo = async function (view) {
+    const h = await asliNav.apply(this, arguments);
+    if (APP.view === 'perpulangan') { try { await viewPerpulangan(); } catch (e) { fireError(e); } }
+    return h;
+  };
+})();
+
+const PL = { data: null, periode: [], buka: new Set(), cari: '' };
+const plJam = (t) => t ? new Date(t).toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' }) : '';
+const plTgl = (t) => t ? new Date(t + 'T00:00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) : '-';
+const PL_STATUS = { belum: 'Belum pulang', pulang: 'Pulang', kembali: 'Kembali' };
+
+function plHitung(d) {
+  const n = { total: 0, pulang: 0, belum: 0, kembali: 0, belumKembali: 0, telat: 0 };
+  for (const k of (d && d.kelas) || []) for (const s of k.santri || []) {
+    n.total++;
+    if (s.status === 'belum') { n.belum++; continue; }
+    n.pulang++;
+    if (s.status === 'kembali') { n.kembali++; if (s.kembali_status === 'Telat') n.telat++; } else n.belumKembali++;
+  }
+  return n;
+}
+
+async function viewPerpulangan(idPeriode) {
+  const akar = $('viewRoot');
+  const [r, dp] = await Promise.all([db.rpc('libur_rekap', { p_periode: idPeriode || null }), db.rpc('libur_periode_daftar')]);
+  if (APP.view !== 'perpulangan') return;
+  if (r.error) {
+    akar.innerHTML = kartu('Perpulangan Libur', `<div class="card-body">${kosong(galatBelumMigrasi(r.error) ? 'Fitur belum dipasang di server' : 'Belum dapat dimuat', r.error.message || '', 'fa-plug-circle-xmark')}</div>`);
+    return;
+  }
+  PL.data = r.data; PL.periode = dp.data || [];
+  gambarPerpulangan();
+}
+
+function gambarPerpulangan() {
+  const d = PL.data || {}, p = d.periode, n = plHitung(d);
+  const aksi = `${bolehBeruntun() && p && p.aktif && (p.pindai_buka || p.kembali_buka) ? '<a class="btn btn-primary btn-sm" href="beruntun.html"><i class="fa-solid fa-camera"></i>Buka pemindai</a>' : ''}
+    ${p ? `<button class="btn btn-ghost btn-sm" data-pl="pdf"><i class="fa-solid fa-file-pdf"></i>PDF</button><button class="btn btn-ghost btn-sm" data-pl="xlsx"><i class="fa-solid fa-file-excel"></i>Excel</button>` : ''}`;
+  const pilihPeriode = PL.periode.length > 1 ? `<select class="input" id="plPeriode" style="max-width:280px">${PL.periode.map(x =>
+    `<option value="${x.id}"${p && x.id === p.id ? ' selected' : ''}>${esc(x.nama)}${x.aktif ? ' · aktif' : ''}</option>`).join('')}</select>` : '';
+  const kepala = p ? `<div class="card-body">
+      <p class="pl-info">${esc(p.nama)} · mulai ${esc(plTgl(p.mulai))}${p.kembali ? ` · kembali ${esc(plTgl(p.kembali))}${p.kembali_jam ? ' pukul ' + esc(String(p.kembali_jam).slice(0, 5)) : ''}` : ''}
+        · ${p.aktif ? (p.pindai_buka ? 'pemindaian pulang dibuka' : 'pemindaian pulang ditutup') : 'ditutup'}${p.kembali_buka ? ' · pencatatan kembali dibuka' : ''}</p>
+      ${pilihPeriode}
+      <div class="pl-kepala" style="margin-top:10px">
+        <div class="pl-angka"><b>${angka(n.pulang)}</b><span>Pulang dari ${angka(n.total)}</span></div>
+        <div class="pl-angka pl-angka--belum"><b>${angka(n.belum)}</b><span>Belum pulang</span></div>
+        <div class="pl-angka"><b>${angka(n.kembali)}</b><span>Sudah kembali</span></div>
+        <div class="pl-angka pl-angka--belum"><b>${angka(n.belumKembali)}</b><span>Belum kembali${n.telat ? ` · ${angka(n.telat)} telat` : ''}</span></div>
+      </div>
+      <p class="pl-info pl-info--jemput">${['Orangtua', 'Wali', 'Mobil sewa', 'Lainnya'].map(j => `${j} ${angka((d.penjemput || {})[j] || 0)}`).join(' · ')}</p>
+      <input class="input" id="plCari" placeholder="Cari nama santri" value="${esc(PL.cari)}" style="margin-top:12px;max-width:320px">
+    </div>` : `<div class="card-body">${kosong('Belum ada periode libur', APP.superAdmin ? 'Buat periode di bawah.' : 'Super admin belum membuka libur.', 'fa-person-walking-arrow-right')}</div>`;
+  const q = PL.cari.trim().toLowerCase();
+  const kelas = ((d.kelas) || []).map(k => {
+    const santri = q ? k.santri.filter(s => s.nama.toLowerCase().includes(q)) : k.santri;
+    if (q && !santri.length) return '';
+    const belum = k.santri.filter(s => s.status === 'belum').length, kb = k.santri.filter(s => s.status === 'pulang').length;
+    const buka = q || PL.buka.has(k.kelas);
+    return `<details class="pl-kelas card" data-kelas="${esc(k.kelas)}"${buka ? ' open' : ''}><summary style="padding:10px 14px">${esc(k.kelas)}
+        <small>${angka(k.santri.length - belum)}/${angka(k.santri.length)} pulang${belum ? ` · <span class="pl-chip pl-chip--belum">${angka(belum)} belum</span>` : ''}${p && p.kembali_buka && kb ? ` · ${angka(kb)} belum kembali` : ''}</small></summary>
+      <div class="tbl"><table><thead><tr><th>Nama</th><th>Status</th><th>Dijemput</th><th>Pulang</th><th>Kembali</th></tr></thead><tbody>
+      ${santri.map(s => `<tr><td>${esc(s.nama)}</td>
+        <td><span class="pl-chip pl-chip--${s.status === 'kembali' && s.kembali_status === 'Telat' ? 'telat' : s.status}">${esc(s.status === 'kembali' ? 'Kembali · ' + s.kembali_status : PL_STATUS[s.status])}</span></td>
+        <td>${esc(s.dijemput || '')}${s.keterangan ? ` <small>(${esc(s.keterangan)})</small>` : ''}</td>
+        <td>${esc(plJam(s.pulang_pada))}${s.pencatat ? `<br><small>${esc(s.pencatat)}${s.cadangan ? ' · pilih nama' : ''}</small>` : ''}</td>
+        <td>${esc(plJam(s.kembali_pada))}${s.kembali_oleh ? `<br><small>${esc(s.kembali_oleh)}</small>` : ''}</td></tr>`).join('')}
+      </tbody></table></div></details>`;
+  }).join('');
+  $('viewRoot').innerHTML = kartu('Perpulangan Libur', kepala, aksi, d.cakupan === 'binaan' ? 'Kelas binaan antum' : 'Seluruh kelas')
+    + (APP.superAdmin ? plFormSetelan(PL.periode.find(x => x.aktif) || null) : '') + kelas;
+  tandaiTabelBisaGeser();   // tabel → kartu di HP (navigateTo memanggilnya sebelum halaman ini selesai digambar)
+}
+
+function plFormSetelan(p) {
+  const cek = (id, nyala, label) => `<label class="pl-sakelar"><input type="checkbox" id="${id}"${nyala ? ' checked' : ''}>${label}</label>`;
+  return kartu(p ? 'Setelan libur' : 'Periode libur baru', `<form class="card-body" id="plSetel">
+    <div class="pl-setel">
+      <div class="field"><label class="label" for="plNama">Nama</label><input class="input" id="plNama" maxlength="80" value="${esc(p ? p.nama : 'Libur Semester Ganjil 2026/2027')}"></div>
+      <div class="field"><label class="label" for="plMulai">Mulai</label><input class="input" type="date" id="plMulai" value="${esc(p ? p.mulai : '2026-12-13')}"></div>
+      <div class="field"><label class="label" for="plKembali">Kembali</label><input class="input" type="date" id="plKembali" value="${esc(p && p.kembali || '')}"></div>
+      <div class="field"><label class="label" for="plJam">Batas jam kembali</label><input class="input" type="time" id="plJam" value="${esc(p && p.kembali_jam ? String(p.kembali_jam).slice(0, 5) : '')}"></div>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:16px;margin-top:12px">
+      ${cek('plPindai', p && p.pindai_buka, 'Pemindaian pulang dibuka')}
+      ${cek('plKembaliBuka', p && p.kembali_buka, 'Pencatatan kembali dibuka')}
+      ${cek('plPutri', p && p.putri_semua, 'Semua kelas putri')}
+    </div>
+    <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">
+      <button class="btn btn-primary btn-sm" type="submit"><i class="fa-solid fa-floppy-disk"></i>Simpan</button>
+      ${p ? `<button class="btn btn-ghost btn-sm" type="button" data-pl="tutup" data-id="${p.id}"><i class="fa-solid fa-lock"></i>Tutup periode</button>` : ''}
+    </div></form>`);
+}
+
+async function plSimpanSetelan(e) {
+  e.preventDefault();
+  const p = PL.periode.find(x => x.aktif) || null;
+  const { error } = await db.rpc('libur_periode_simpan', {
+    p_id: p ? p.id : null, p_nama: $('plNama').value, p_mulai: $('plMulai').value || null, p_kembali: $('plKembali').value || null,
+    p_kembali_jam: $('plJam').value || null, p_pindai_buka: $('plPindai').checked, p_kembali_buka: $('plKembaliBuka').checked, p_putri_semua: $('plPutri').checked });
+  if (error) return toast('error', error.message || 'Gagal menyimpan');
+  toast('success', 'Setelan libur tersimpan');
+  viewPerpulangan();
+}
+
+async function plTutup(id) {
+  const n = plHitung(PL.data);
+  const k = await Swal.fire({ icon: 'warning', title: 'Tutup periode libur?',
+    text: n.belumKembali ? `${n.belumKembali} santri belum tercatat kembali dan tidak bisa dicatat lagi sesudah ditutup.` : 'Rekap tetap tersimpan.',
+    showCancelButton: true, confirmButtonText: 'Tutup periode', cancelButtonText: 'Batal', confirmButtonColor: '#9F1239' });
+  if (!k.isConfirmed) return;
+  const { error } = await db.rpc('libur_periode_tutup', { p_id: Number(id) });
+  if (error) return toast('error', error.message || 'Gagal menutup');
+  toast('success', 'Periode libur ditutup');
+  viewPerpulangan();
+}
+
+/** Baris datar untuk unduhan: belum pulang lebih dulu dalam tiap kelas. */
+function plBaris() {
+  const out = [];
+  for (const k of (PL.data && PL.data.kelas) || []) for (const s of k.santri) out.push({ kelas: k.kelas, ...s });
+  return out;
+}
+const plNamaBerkas = () => `Perpulangan ${(PL.data?.periode?.nama || 'Libur')}`.replace(/[^\w .,-]+/g, ' ').replace(/\s+/g, ' ').trim();
+const plPenandatangan = () => APP.superAdmin ? { nama: APP.profil?.nama || '', jabatan: 'Ketua Rayon' }
+  : PL.data?.cakupan === 'binaan' ? { nama: APP.profil?.nama || '', jabatan: 'Musyrif ' + (APP.profil?.kelas_binaan || []).join(', ') }
+  : { nama: APP.profil?.nama || '', jabatan: role() };
+
+async function plUnduhXlsx(btn) {
+  btn.disabled = true;
+  try {
+    const XLSX = await prMuatXlsx(), K = KOP_CHEMINT, p = PL.data.periode, n = plHitung(PL.data);
+    const kepala = [[K.sistem], [K.lembaga], [K.bagian], [`${K.alamat} · ${K.aplikasi}`], [], ['REKAP PERPULANGAN SANTRI'], [p.nama],
+      [`Pulang ${n.pulang} dari ${n.total} · belum pulang ${n.belum} · kembali ${n.kembali} · belum kembali ${n.belumKembali}`], []];
+    const judul = ['No', 'Kelas', 'Nama', 'Status', 'Dijemput', 'Keterangan', 'Waktu pulang', 'Dicatat oleh', 'Waktu kembali', 'Kembali', 'Dicatat kembali oleh'];
+    const isi = plBaris().map((s, i) => [i + 1, s.kelas, s.nama, PL_STATUS[s.status], s.dijemput || '', s.keterangan || '', plJam(s.pulang_pada),
+      s.pencatat ? s.pencatat + (s.cadangan ? ' (pilih nama)' : '') : '', plJam(s.kembali_pada), s.kembali_status || '', s.kembali_oleh || '']);
+    const ws = XLSX.utils.aoa_to_sheet([...kepala, judul, ...isi]);
+    ws['!cols'] = [5, 8, 30, 13, 12, 22, 16, 24, 16, 9, 24].map(w => ({ wch: w }));
+    ws['!autofilter'] = { ref: XLSX.utils.encode_range({ s: { r: kepala.length, c: 0 }, e: { r: kepala.length + isi.length, c: judul.length - 1 } }) };
+    const rk = (PL.data.kelas || []).map(k => { const b = k.santri.filter(s => s.status === 'belum').length;
+      return [k.kelas, k.santri.length, k.santri.length - b, b, k.santri.filter(s => s.status === 'kembali').length]; });
+    const ws2 = XLSX.utils.aoa_to_sheet([['Kelas', 'Santri', 'Pulang', 'Belum pulang', 'Kembali'], ...rk]);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Perpulangan');
+    XLSX.utils.book_append_sheet(wb, ws2, 'Per kelas');
+    XLSX.writeFile(wb, plNamaBerkas() + '.xlsx');
+  } catch (e) { fireError(e); }
+  finally { btn.disabled = false; }
+}
+
+async function plUnduhPdf(btn) {
+  btn.disabled = true;
+  try {
+    const A = window.RQ_SIDANG;
+    const [{ pdf, kertas }, logo] = await Promise.all([A.pdfBaru(kertasTersimpan()), A.logoKop().catch(() => null)]);
+    const [mT, mL, mB, mR] = kertas.margin, W = kertas.lebar, H = kertas.tinggi, L = W - mL - mR;
+    const t = (s) => String(s ?? '').replace(/[–—−]/g, '-').replace(/·/g, '-').replace(/[‘’]/g, "'");
+    const huruf = (n, g) => { pdf.setFont('helvetica', g || 'normal'); pdf.setFontSize(n); };
+    let y = kopPdfChemint(pdf, { mL, mR, W, y: mT, logo });
+    const p = PL.data.periode, n = plHitung(PL.data);
+    huruf(12.5, 'bold'); pdf.setTextColor(20, 33, 61); pdf.text('REKAP PERPULANGAN SANTRI', W / 2, y, { align: 'center' }); y += 5.4;
+    huruf(9, 'bold'); pdf.text(t(p.nama), W / 2, y, { align: 'center' }); y += 4.6;
+    huruf(7.8); pdf.setTextColor(90, 96, 112);
+    pdf.text(t(`Pulang ${n.pulang} dari ${n.total} - belum pulang ${n.belum} - kembali ${n.kembali} - belum kembali ${n.belumKembali}${n.telat ? ' - telat ' + n.telat : ''}`), W / 2, y, { align: 'center' }); y += 7;
+    const kol = [{ j: 'No', w: 8 }, { j: 'Nama', w: 0 }, { j: 'Status', w: 22 }, { j: 'Dijemput', w: 34 }, { j: 'Pulang', w: 24 }, { j: 'Kembali', w: 26 }];
+    const tetap = kol.reduce((a, k) => a + k.w, 0); kol[1].w = L - tetap;
+    const kepala = () => { pdf.setFillColor(20, 33, 61); pdf.rect(mL, y, L, 6, 'F'); huruf(7, 'bold'); pdf.setTextColor(247, 241, 220);
+      let x = mL; kol.forEach(k => { pdf.text(k.j, x + 1.5, y + 4.1); x += k.w; }); y += 6; };
+    const baru = () => { pdf.addPage(Array.isArray(kertas.format) ? kertas.format.slice() : kertas.format, 'portrait'); y = mT; };
+    for (const k of PL.data.kelas || []) {
+      if (y > H - mB - 30) baru();
+      huruf(8.6, 'bold'); pdf.setTextColor(20, 33, 61);
+      const belum = k.santri.filter(s => s.status === 'belum').length;
+      pdf.text(t(`${k.kelas} - ${k.santri.length - belum}/${k.santri.length} pulang${belum ? ', ' + belum + ' belum' : ''}`), mL, y + 1); y += 3;
+      pdf.setDrawColor(201, 162, 39); pdf.setLineWidth(0.5); pdf.line(mL, y, mL + 18, y); y += 2.5;
+      kepala();
+      k.santri.forEach((s, i) => {
+        const sel = [String(i + 1), s.nama, s.status === 'kembali' ? 'Kembali ' + (s.kembali_status || '') : PL_STATUS[s.status],
+          (s.dijemput || '') + (s.keterangan ? ` (${s.keterangan})` : ''), plJam(s.pulang_pada), plJam(s.kembali_pada)];
+        huruf(7.4);
+        const pecah = sel.map((v, j) => pdf.splitTextToSize(t(v), kol[j].w - 3));
+        const h = Math.max(...pecah.map(x => x.length)) * 3.2 + 2.4;
+        if (y + h > H - mB - 8) { baru(); kepala(); }
+        if (s.status === 'belum') { pdf.setFillColor(255, 241, 242); pdf.rect(mL, y, L, h, 'F'); }
+        let x = mL;
+        pecah.forEach((v, j) => { pdf.setTextColor(...(s.status === 'belum' && j === 2 ? [159, 18, 57] : [30, 41, 59])); pdf.text(v, x + 1.5, y + 3.6); x += kol[j].w; });
+        pdf.setDrawColor(226, 232, 240); pdf.setLineWidth(0.15); pdf.line(mL, y + h, W - mR, y + h);
+        y += h;
+      });
+      y += 5;
+    }
+    // Tanda tangan penanggung jawab ber-QR keabsahan
+    const ttd = plPenandatangan(), tgl = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Jakarta' });
+    if (y > H - mB - 52) baru();
+    const xK = W - mR - 36, qr = A.qr(A.qrTeks({ nama: ttd.nama, jabatan: ttd.jabatan, dok: 'Rekap Perpulangan Santri', terbit: tgl }));
+    huruf(8.4); pdf.setTextColor(30, 41, 59); pdf.text(t(`${KOP_CHEMINT.kota}, ${tgl}`), xK, y + 4, { align: 'center' });
+    huruf(8.4, 'bold'); pdf.text(t(ttd.jabatan), xK, y + 9, { align: 'center' });
+    if (qr && qr.uri) { try { pdf.addImage(qr.uri, 'PNG', xK - 11, y + 12, 22, 22, undefined, 'FAST'); } catch (e) {} }
+    huruf(8.6, 'bold'); pdf.setTextColor(15, 23, 42); pdf.text(t(ttd.nama), xK, y + 39, { align: 'center' });
+    const nh = pdf.getNumberOfPages();
+    for (let i = 1; i <= nh; i++) { pdf.setPage(i); huruf(6.6); pdf.setTextColor(120, 130, 150);
+      pdf.text(t(`Rekap Perpulangan - chemint ${plJam(new Date().toISOString())} WIB`), mL, H - mB + 4); pdf.text(`Halaman ${i} dari ${nh}`, W - mR, H - mB + 4, { align: 'right' }); }
+    try { pdf.setProperties({ title: 'Rekap Perpulangan Santri', creator: 'chemint' }); } catch (e) {}
+    pdf.save(plNamaBerkas() + '.pdf');
+  } catch (e) { fireError(e); }
+  finally { btn.disabled = false; }
+}
+
+(function peristiwaPerpulangan() {
+  const akar = $('viewRoot'); if (!akar) return;
+  akar.addEventListener('click', (e) => {
+    if (APP.view !== 'perpulangan') return;
+    const b = e.target.closest('[data-pl]'); if (!b) return;
+    if (b.dataset.pl === 'xlsx') plUnduhXlsx(b);
+    else if (b.dataset.pl === 'pdf') plUnduhPdf(b);
+    else if (b.dataset.pl === 'tutup') plTutup(b.dataset.id);
+  });
+  akar.addEventListener('submit', (e) => { if (APP.view === 'perpulangan' && e.target.id === 'plSetel') plSimpanSetelan(e); });
+  akar.addEventListener('change', (e) => { if (APP.view === 'perpulangan' && e.target.id === 'plPeriode') viewPerpulangan(Number(e.target.value)); });
+  akar.addEventListener('input', (e) => {
+    if (APP.view !== 'perpulangan' || e.target.id !== 'plCari') return;
+    PL.cari = e.target.value; const pos = e.target.selectionStart;
+    gambarPerpulangan();
+    const c = $('plCari'); if (c) { c.focus(); try { c.setSelectionRange(pos, pos); } catch (er) {} }
+  });
+  akar.addEventListener('toggle', (e) => {
+    const d = e.target; if (APP.view !== 'perpulangan' || !d.matches?.('details.pl-kelas')) return;
+    d.open ? PL.buka.add(d.dataset.kelas) : PL.buka.delete(d.dataset.kelas);
+  }, true);
+})();
+
+/* =====================================================================
+ *  v2.88 · Pindai Beruntun: Pelanggaran, Apresiasi, Presensi agenda
+ *  (beruntun.html#pelanggaran | #apresiasi | #presensi; RPC beruntun_* & presensi_*).
+ *  Rancangan: claude/rancangan-v2.87-pindai-beruntun.md §3–4 (Project).
+ * ===================================================================== */
+APP.versi = 'rq-v2.88';   // v2.88: Pindai Beruntun — pelanggaran & apresiasi massal (jendela batal 5 dtk), presensi agenda bersama
